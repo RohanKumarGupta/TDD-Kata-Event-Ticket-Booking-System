@@ -80,6 +80,25 @@ describe('Event booking API', () => {
     expect(duplicate.body.error).toMatch(/event code/i);
   });
 
+  it('prevents duplicate event codes on update and lets admins add seats', async () => {
+    const second = await createEvent(adminToken, {
+      ...futureEvent,
+      eventCode: 'TEST-002',
+    });
+    const duplicateUpdate = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ eventCode: 'TEST-002' });
+    expect(duplicateUpdate.status).toBe(409);
+
+    const added = await request(app)
+      .post(`/api/events/${second.body.id}/add-seats`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 10 });
+    expect(added.status).toBe(200);
+    expect(added.body.seatsAvailable).toBe(15);
+  });
+
   it('books tickets atomically and leaves inventory unchanged for invalid quantities', async () => {
     const invalid = await request(app)
       .post(`/api/events/${eventId}/book`)
@@ -147,6 +166,31 @@ describe('Event booking API', () => {
     expect(response.body[0].eventCode).toBe('TEST-001');
   });
 
+  it('searches events by venue', async () => {
+    const response = await request(app)
+      .get('/api/events/search')
+      .query({ query: 'Grand Hall' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].eventCode).toBe('TEST-001');
+  });
+
+  it('filters search results by date and price range', async () => {
+    const response = await request(app)
+      .get('/api/events/search')
+      .query({
+        dateFrom: new Date(Date.now() + 60_000).toISOString(),
+        dateTo: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+        priceMin: '40',
+        priceMax: '45',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].eventCode).toBe('TEST-001');
+  });
+
   it('rejects booking events that have already started', async () => {
     const past = await createEvent(adminToken, {
       ...futureEvent,
@@ -160,5 +204,27 @@ describe('Event booking API', () => {
       .send({ tickets: 1 });
     expect(booking.status).toBe(400);
     expect(booking.body.error).toMatch(/started|past/i);
+  });
+
+  it('does not allow cancellation once the event has started', async () => {
+    const past = await createEvent(adminToken, {
+      ...futureEvent,
+      eventCode: 'PAST-002',
+    });
+    const booking = await request(app)
+      .post(`/api/events/${past.body.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 1 });
+    const db = app.locals.db;
+    db.prepare('UPDATE events SET starts_at = ? WHERE id = ?').run(
+      new Date(Date.now() - 60_000).toISOString(),
+      past.body.id,
+    );
+
+    const cancelled = await request(app)
+      .post(`/api/bookings/${booking.body.id}/cancel`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(cancelled.status).toBe(400);
+    expect(cancelled.body.error).toMatch(/after the event starts/i);
   });
 });
