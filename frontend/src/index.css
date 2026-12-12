@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'DM Sans', Inter, sans-serif;
+  color: #1e2623;
+  background: #f7f8f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 360px;
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  color: #1e2623;
+  background: #d8ef83;
+}
+
+@layer components {
+  .nav-link {
+    @apply relative py-2 text-sm font-semibold text-muted transition hover:text-ink;
+  }
+
+  .nav-active {
+    @apply text-ink;
+  }
+
+  .nav-active::after {
+    @apply absolute -bottom-[17px] left-0 h-0.5 w-full rounded-full bg-leaf content-[''];
+  }
+
+  .menu-item {
+    @apply flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink/75 transition hover:bg-canvas;
+  }
+
+  .form-field,
+  .filter-field {
+    @apply flex flex-col gap-1.5 text-xs font-semibold text-ink/70;
+  }
+
+  .form-field input,
+  .form-field select,
+  .filter-field input {
+    @apply w-full rounded-xl border border-ink/10 bg-white px-3.5 py-3 text-sm font-normal text-ink outline-none transition placeholder:text-muted/60 focus:border-leaf/60 focus:ring-2 focus:ring-leaf/10;
+  }
+}
+
+.event-art {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+.event-art::before,
+.event-art::after {
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: 9999px;
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+
+.event-art::before {
+  height: 190px;
+  right: -30px;
+  top: -63px;
+  width: 190px;
+}
+
+.event-art::after {
+  height: 240px;
+  right: -5px;
+  top: -88px;
+  width: 240px;
+}
+
+.event-art.concert {
+  background: linear-gradient(130deg, #6c3e69 0%, #ca7166 100%);
+}
+
+.event-art.conference {
+  background: linear-gradient(130deg, #214f62 0%, #78a99b 100%);
+}
+
+.event-art.sports {
+  background: linear-gradient(130deg, #bc5939 0%, #edb766 100%);
+}
+
+.event-art.theatre {
+  background: linear-gradient(130deg, #42355e 0%, #9a6f83 100%);
+}
+
+.event-art.other {
+  background: linear-gradient(130deg, #536d59 0%, #b4ba74 100%);
+}
+
+.modal-backdrop {
+  background: rgba(15, 25, 20, 0.48);
+  backdrop-filter: blur(5px);
+}
