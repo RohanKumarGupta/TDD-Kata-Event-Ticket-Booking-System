@@ -56,8 +56,24 @@ export function ensureAdmin(
   password: string,
   name: string,
 ): void {
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
-  if (existing) return;
+  const existing = db
+    .prepare('SELECT id, name, role, password_hash FROM users WHERE email = ?')
+    .get(email.toLowerCase()) as
+    | { id: number; name: string; role: 'user' | 'admin'; password_hash: string }
+    | undefined;
+  if (existing) {
+    if (existing.role !== 'admin') {
+      db.prepare('UPDATE users SET role = ? WHERE id = ?').run('admin', existing.id);
+    }
+    if (!bcrypt.compareSync(password, existing.password_hash)) {
+      db.prepare('UPDATE users SET password_hash = ?, name = ? WHERE id = ?').run(
+        bcrypt.hashSync(password, 10),
+        name,
+        existing.id,
+      );
+    }
+    return;
+  }
 
   db.prepare(
     'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',

@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import bcrypt from 'bcryptjs';
+import { ensureAdmin } from '../src/db/database';
 
 const config = {
   databasePath: ':memory:',
@@ -66,6 +68,24 @@ describe('Event booking API', () => {
 
     const unauthorized = await request(app).post('/api/events').send(futureEvent);
     expect(unauthorized.status).toBe(401);
+  });
+
+  it('resynchronizes demo admin credentials when an existing password hash is stale', async () => {
+    app.locals.db.prepare('UPDATE users SET password_hash = ? WHERE email = ?').run(
+      bcrypt.hashSync('OutdatedPassword!', 10),
+      config.adminEmail,
+    );
+    ensureAdmin(
+      app.locals.db,
+      config.adminEmail,
+      config.adminPassword,
+      config.adminName,
+    );
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: config.adminEmail, password: config.adminPassword });
+    expect(login.status).toBe(200);
   });
 
   it('allows only admins to create events and rejects duplicate event codes', async () => {

@@ -45,6 +45,8 @@ Prerequisites: Node.js 20 or newer and npm.
    - Email: `admin@eventhub.com`
    - Password: `Admin@123`
 
+   The login dialog also includes a **Use demo admin login** button that fills these credentials automatically.
+
    Change the admin credentials and JWT secret in `backend/.env` before sharing or deploying the app. `.env` and the SQLite database are ignored by Git.
 
 ## API

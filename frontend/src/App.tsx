@@ -202,6 +202,25 @@ function App() {
     }
   }
 
+  async function loginAsDemo() {
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      const session = await api<AuthResponse>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'admin@eventhub.com',
+          password: 'Admin@123',
+        }),
+      });
+      setSession(session);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Demo login failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
   async function bookTickets(eventId: number) {
     const tickets = ticketCounts[eventId] ?? 1;
     try {
@@ -609,6 +628,16 @@ function App() {
                 {authBusy ? 'One moment…' : authMode === 'login' ? 'Log in' : 'Create my account'} <ArrowRight size={16} />
               </button>
             </form>
+            {authMode === 'login' && (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void loginAsDemo()}
+                className="mt-3 w-full rounded-full border border-leaf/25 bg-lime/35 py-3 text-sm font-bold text-leaf transition hover:bg-lime/60 disabled:opacity-60"
+              >
+                Use demo admin login
+              </button>
+            )}
             <p className="mt-5 text-center text-sm text-muted">
               {authMode === 'login' ? 'New to EventHub?' : 'Already have an account?'}{' '}
               <button onClick={() => { setAuthError(''); setAuthMode(authMode === 'login' ? 'register' : 'login'); }} className="font-bold text-leaf hover:underline">
